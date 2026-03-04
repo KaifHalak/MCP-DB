@@ -52,7 +52,6 @@ func DescribeTable(_ context.Context, _ *mcp.CallToolRequest, input tableInfoI) 
 
 	tableInfo, count, err := db.DescribeTable(input.TableName)
 	if err != nil {
-
 		return nil, tableInfoO{}, fmt.Errorf("fetching table description fail: %w", err)
 	}
 
@@ -69,7 +68,7 @@ type executeQueryI struct {
 }
 
 type executeQueryO struct {
-	Result  []string `json:"query" jsonschema:"the result of the query execution"`
+	Result  []string `json:"result" jsonschema:"the result of the query execution"`
 	HasMore bool     `json:"hasMore" jsonschema:"if there is a next page"`
 }
 

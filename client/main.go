@@ -33,7 +33,7 @@ func main() {
 		log.Fatalf("CallTool failed: %v", err)
 	}
 	if res.IsError {
-		log.Fatal("tool failed")
+		log.Fatalf("tool failed with error: %s", res)
 	}
 	for _, c := range res.Content {
 		log.Print(c.(*mcp.TextContent).Text)
