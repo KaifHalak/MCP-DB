@@ -25,8 +25,8 @@ func main() {
 
 	// Call a tool on the server.
 	params := &mcp.CallToolParams{
-		Name:      "list-table",
-		Arguments: struct{}{},
+		Name:      "describe-table",
+		Arguments: map[string]any{"tableName": "logs"},
 	}
 	res, err := session.CallTool(ctx, params)
 	if err != nil {

@@ -17,6 +17,8 @@ func main() {
 
 	mcp.AddTool(server, &mcp.Tool{Name: "list-table", Description: "Get all table names in the database"}, dbTools.ListTable)
 
+	mcp.AddTool(server, &mcp.Tool{Name: "describe-table", Description: "Get information on a table"}, dbTools.DescribeTable)
+
 	// Run the server over stdin/stdout, until the client disconnects.
 	err := server.Run(context.Background(), &mcp.StdioTransport{})
 	if err != nil {

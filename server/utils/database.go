@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -69,4 +70,31 @@ func (db *Database) GetAllTableNames() ([]string, error) {
 	}
 
 	return tableNameSlice, nil
+}
+
+func (db *Database) DescribeTable(tableName string) (string, error) {
+	dbConn := db.conn
+
+	query := fmt.Sprintf(`SELECT sql FROM sqlite_schema WHERE name = '%s';`, tableName)
+
+	rows, err := dbConn.Query(query)
+	if err != nil {
+		return "", fmt.Errorf("query failed: %w", err)
+	}
+	defer rows.Close()
+
+	var tableInfo string
+
+	rows.Next()
+	rows.Scan(&tableInfo)
+
+	tableInfo = strings.ReplaceAll(tableInfo, "\r", "")
+	tableInfo = strings.ReplaceAll(tableInfo, "\n", " ")
+
+	//Check if any errors occurred during the iteration (like losing connection etc)
+	if err = rows.Err(); err != nil {
+		return "", fmt.Errorf("Iteration error: %w", err)
+	}
+
+	return tableInfo, nil
 }

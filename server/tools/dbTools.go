@@ -30,3 +30,32 @@ func ListTable(_ context.Context, _ *mcp.CallToolRequest, input struct{}) (*mcp.
 	return nil, listTableO{Tables: tableNames}, nil
 
 }
+
+// ========
+
+type tableInfoI struct {
+	TableName string `json:"tableName" jsonschema:"information about a table"`
+}
+
+type tableInfoO struct {
+	TableInfo string `json:"tableInfo" jsonschema:"information about a table"`
+}
+
+func DescribeTable(_ context.Context, _ *mcp.CallToolRequest, input tableInfoI) (*mcp.CallToolResult, tableInfoO, error) {
+
+	db, err := utils.SetupDB()
+
+	if err != nil {
+		fmt.Print(err)
+		return nil, tableInfoO{}, fmt.Errorf("database setup fail: %w", err)
+	}
+
+	tableInfo, err := db.DescribeTable(input.TableName)
+	if err != nil {
+		fmt.Print(err)
+		return nil, tableInfoO{}, fmt.Errorf("fetching table names fail: %w", err)
+	}
+
+	return nil, tableInfoO{TableInfo: tableInfo}, nil
+
+}
