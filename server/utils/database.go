@@ -1,4 +1,4 @@
-package main
+package utils
 
 import (
 	"database/sql"
@@ -13,7 +13,7 @@ type Database struct {
 }
 
 // SetupDB initializes the database and returns a connection pool
-func setupDB() (*Database, error) {
+func SetupDB() (*Database, error) {
 	// 1. Open the database file (creates it if it doesn't exist)
 	db, err := sql.Open("sqlite", "./server/utils/mcp-db.db")
 	if err != nil {
@@ -66,15 +66,4 @@ func (db *Database) GetAllTableNames() ([]string, error) {
 	}
 
 	return tableNameSlice, nil
-}
-
-func main() {
-	db, _ := setupDB()
-	res, err := db.GetAllTableNames()
-
-	if err != nil {
-		fmt.Print(err)
-	} else {
-		fmt.Print(res)
-	}
 }
