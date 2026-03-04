@@ -4,9 +4,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/joho/godotenv"
 )
 
 type Database struct {
@@ -15,8 +18,12 @@ type Database struct {
 
 // SetupDB initializes the database and returns a connection pool
 func SetupDB() (*Database, error) {
+	err := godotenv.Load()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load .env file: %w", err)
+	}
 
-	dbPath := "C:\\MyStuff\\Go\\MCP Server\\MCP-DB\\server\\utils\\mcp-db.db"
+	dbPath := os.Getenv("SQLITE_PATH")
 
 	// 1. Open the database file (creates it if it doesn't exist)
 	db, err := sql.Open("sqlite", dbPath)

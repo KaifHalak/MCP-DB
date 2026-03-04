@@ -3,20 +3,30 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 	"os/exec"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
 	ctx := context.Background()
+
+	err := godotenv.Load()
+	if err != nil {
+		log.Fatal("Error loading .env file")
+	}
+
+	serverPath := os.Getenv("SERVER_PATH")
 
 	// Create a new client, with no features.
 	client := mcp.NewClient(&mcp.Implementation{Name: "mcp-client", Version: "v1.0.0"}, nil)
 
 	// Connect to a server over stdin/stdout.
 	// CommandTransport is to handle stdin, server, and everything else related to it
-	transport := &mcp.CommandTransport{Command: exec.Command("C://MyStuff//Go//MCP Server//MCP-DB//server//server.exe")}
+	transport := &mcp.CommandTransport{Command: exec.Command(serverPath)}
 	session, err := client.Connect(ctx, transport, nil)
 	if err != nil {
 		log.Fatal(err)
