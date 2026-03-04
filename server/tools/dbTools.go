@@ -17,13 +17,12 @@ func ListTable(_ context.Context, _ *mcp.CallToolRequest, input struct{}) (*mcp.
 	db, err := utils.SetupDB()
 
 	if err != nil {
-		fmt.Print(err)
 		return nil, listTableO{}, fmt.Errorf("database setup fail: %w", err)
 	}
 
 	tableNames, err := db.GetAllTableNames()
 	if err != nil {
-		fmt.Print(err)
+
 		return nil, listTableO{}, fmt.Errorf("fetching table names fail: %w", err)
 	}
 
@@ -39,6 +38,7 @@ type tableInfoI struct {
 
 type tableInfoO struct {
 	TableInfo string `json:"tableInfo" jsonschema:"information about a table"`
+	NumOfRows int    `json:"numOfRows" jsonschema:"number of rows in the table"`
 }
 
 func DescribeTable(_ context.Context, _ *mcp.CallToolRequest, input tableInfoI) (*mcp.CallToolResult, tableInfoO, error) {
@@ -46,28 +46,31 @@ func DescribeTable(_ context.Context, _ *mcp.CallToolRequest, input tableInfoI) 
 	db, err := utils.SetupDB()
 
 	if err != nil {
-		fmt.Print(err)
+
 		return nil, tableInfoO{}, fmt.Errorf("database setup fail: %w", err)
 	}
 
-	tableInfo, err := db.DescribeTable(input.TableName)
+	tableInfo, count, err := db.DescribeTable(input.TableName)
 	if err != nil {
-		fmt.Print(err)
+
 		return nil, tableInfoO{}, fmt.Errorf("fetching table description fail: %w", err)
 	}
 
-	return nil, tableInfoO{TableInfo: tableInfo}, nil
+	return nil, tableInfoO{TableInfo: tableInfo, NumOfRows: count}, nil
 
 }
 
 // ========
 
 type executeQueryI struct {
-	Query string `json:"query" jsonschema:"query to be executed (READ-ONLY)"`
+	Query  string `json:"query" jsonschema:"query to be executed (READ-ONLY)"`
+	Limit  int    `json:"limit" jsonschema:"limit the number of response. Default is 100"`
+	Offset int    `json:"offset" jsonschema:"offset the response"`
 }
 
 type executeQueryO struct {
-	Result []string `json:"query" jsonschema:"the result of the query execution"`
+	Result  []string `json:"query" jsonschema:"the result of the query execution"`
+	HasMore bool     `json:"hasMore" jsonschema:"if there is a next page"`
 }
 
 func ExecuteQuery(_ context.Context, _ *mcp.CallToolRequest, input executeQueryI) (*mcp.CallToolResult, executeQueryO, error) {
@@ -78,11 +81,11 @@ func ExecuteQuery(_ context.Context, _ *mcp.CallToolRequest, input executeQueryI
 		return nil, executeQueryO{}, fmt.Errorf("database setup fail: %w", err)
 	}
 
-	tableRows, err := db.ExecuteQuery(input.Query)
+	tableRows, hasMore, err := db.ExecuteQuery(input.Query, input.Limit, input.Offset)
 	if err != nil {
 		return nil, executeQueryO{}, fmt.Errorf("fetching table rows fail: %w", err)
 	}
 
-	return nil, executeQueryO{Result: tableRows}, nil
+	return nil, executeQueryO{Result: tableRows, HasMore: hasMore}, nil
 
 }

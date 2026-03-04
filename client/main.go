@@ -26,7 +26,7 @@ func main() {
 	// Call a tool on the server.
 	params := &mcp.CallToolParams{
 		Name:      "execute-query",
-		Arguments: map[string]any{"query": "select * from logs"},
+		Arguments: map[string]any{"query": "SELECT * FROM users", "limit": 0, "offset": 0},
 	}
 	res, err := session.CallTool(ctx, params)
 	if err != nil {

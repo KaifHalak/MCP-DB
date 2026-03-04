@@ -72,14 +72,22 @@ func (db *Database) GetAllTableNames() ([]string, error) {
 	return tableNameSlice, nil
 }
 
-func (db *Database) DescribeTable(tableName string) (string, error) {
+func (db *Database) DescribeTable(tableName string) (string, int, error) {
 	dbConn := db.conn
 
 	query := fmt.Sprintf(`SELECT sql FROM sqlite_schema WHERE name = '%s';`, tableName)
+	countQuery := fmt.Sprintf(`SELECT COUNT(*) FROM %s;`, tableName)
+
+	var count int
+
+	err := db.conn.QueryRow(countQuery).Scan(&count)
+	if err != nil {
+		return "", 0, fmt.Errorf("failed to get count: %w", err)
+	}
 
 	rows, err := dbConn.Query(query)
 	if err != nil {
-		return "", fmt.Errorf("query failed: %w", err)
+		return "", 0, fmt.Errorf("query failed: %w", err)
 	}
 	defer rows.Close()
 
@@ -93,33 +101,49 @@ func (db *Database) DescribeTable(tableName string) (string, error) {
 
 	//Check if any errors occurred during the iteration (like losing connection etc)
 	if err = rows.Err(); err != nil {
-		return "", fmt.Errorf("Iteration error: %w", err)
+		return "", 0, fmt.Errorf("Iteration error: %w", err)
 	}
 
-	return tableInfo, nil
+	return tableInfo, count, nil
 }
 
-func (db *Database) ExecuteQuery(query string) ([]string, error) {
+func (db *Database) ExecuteQuery(query string, limit int, offset int) ([]string, bool, error) {
 	dbConn := db.conn
 
+	const DEFAULT_LIMIT int = 100
+
+	query = strings.TrimSuffix(strings.TrimSpace(query), ";")
+
+	// Prevent AI from modifying the DB
 	forbiddenOperations := []string{"DELETE", "DROP", "TRUNCATE", "UPDATE", "INSERT", "ALTER"}
 	upperQuery := strings.ToUpper(query)
 
 	for _, word := range forbiddenOperations {
 		if strings.Contains(upperQuery, word) {
-			return nil, fmt.Errorf("security error: command '%s' is not allowed in read-only mode", word)
+			return nil, false, fmt.Errorf("security error: command '%s' is not allowed in read-only mode", word)
 		}
+	}
+
+	// Adding LIMIT to query
+	// + 1 technique to know if there is a second page
+	if strings.Contains(strings.ToUpper(query), "LIMIT") {
+	} else if limit == 0 {
+		query = fmt.Sprintf(`%v LIMIT %v`, query, DEFAULT_LIMIT+1)
+	} else if offset == 0 {
+		query = fmt.Sprintf(`%v LIMIT %v`, query, limit+1)
+	} else {
+		query = fmt.Sprintf(`%v LIMIT %v OFFSET %v`, query, limit+1, offset)
 	}
 
 	rows, err := dbConn.Query(query)
 	if err != nil {
-		return nil, fmt.Errorf("query failed: %w", err)
+		return nil, false, fmt.Errorf("query failed: %w", err)
 	}
 	defer rows.Close()
 
 	cols, err := rows.Columns()
 	if err != nil {
-		return nil, fmt.Errorf("fetching columns failed: %w", err)
+		return nil, false, fmt.Errorf("fetching columns failed: %w", err)
 	}
 
 	var tableRows []string
@@ -149,8 +173,22 @@ func (db *Database) ExecuteQuery(query string) ([]string, error) {
 
 	//Check if any errors occurred during the iteration (like losing connection etc)
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("Iteration error: %w", err)
+		return nil, false, fmt.Errorf("Iteration error: %w", err)
 	}
 
-	return tableRows, errs
+	hasMore := false
+	var tempLimit int
+
+	if limit == 0 {
+		tempLimit = DEFAULT_LIMIT
+	} else {
+		tempLimit = limit
+	}
+
+	if len(tableRows) > tempLimit {
+		hasMore = true
+		tableRows = tableRows[:tempLimit] // remove the +1 case
+	}
+
+	return tableRows, hasMore, errs
 }
