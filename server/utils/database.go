@@ -98,3 +98,59 @@ func (db *Database) DescribeTable(tableName string) (string, error) {
 
 	return tableInfo, nil
 }
+
+func (db *Database) ExecuteQuery(query string) ([]string, error) {
+	dbConn := db.conn
+
+	forbiddenOperations := []string{"DELETE", "DROP", "TRUNCATE", "UPDATE", "INSERT", "ALTER"}
+	upperQuery := strings.ToUpper(query)
+
+	for _, word := range forbiddenOperations {
+		if strings.Contains(upperQuery, word) {
+			return nil, fmt.Errorf("security error: command '%s' is not allowed in read-only mode", word)
+		}
+	}
+
+	rows, err := dbConn.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("query failed: %w", err)
+	}
+	defer rows.Close()
+
+	cols, err := rows.Columns()
+	if err != nil {
+		return nil, fmt.Errorf("fetching columns failed: %w", err)
+	}
+
+	var tableRows []string
+	var errs error
+
+	for rows.Next() {
+		// Create a slice of interface{} to hold each column value
+		values := make([]interface{}, len(cols))
+		valuePtrs := make([]interface{}, len(cols))
+		for i := range values {
+			valuePtrs[i] = &values[i]
+		}
+
+		err := rows.Scan(valuePtrs...)
+		if err != nil {
+			errs = errors.Join(errs, fmt.Errorf("Iteration error: %w", err))
+			continue
+		}
+
+		// Format the row as "col1=val1, col2=val2, ..."
+		parts := make([]string, len(cols))
+		for i, col := range cols {
+			parts[i] = fmt.Sprintf("%s=%v", col, values[i])
+		}
+		tableRows = append(tableRows, strings.Join(parts, ", "))
+	}
+
+	//Check if any errors occurred during the iteration (like losing connection etc)
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("Iteration error: %w", err)
+	}
+
+	return tableRows, errs
+}

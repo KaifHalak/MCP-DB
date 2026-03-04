@@ -19,6 +19,8 @@ func main() {
 
 	mcp.AddTool(server, &mcp.Tool{Name: "describe-table", Description: "Get information on a table"}, dbTools.DescribeTable)
 
+	mcp.AddTool(server, &mcp.Tool{Name: "execute-query", Description: "Execute query to view dynamic data (READ-ONLY)"}, dbTools.ExecuteQuery)
+
 	// Run the server over stdin/stdout, until the client disconnects.
 	err := server.Run(context.Background(), &mcp.StdioTransport{})
 	if err != nil {
