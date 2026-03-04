@@ -14,8 +14,11 @@ type Database struct {
 
 // SetupDB initializes the database and returns a connection pool
 func SetupDB() (*Database, error) {
+
+	dbPath := "C:\\MyStuff\\Go\\MCP Server\\MCP-DB\\server\\utils\\mcp-db.db"
+
 	// 1. Open the database file (creates it if it doesn't exist)
-	db, err := sql.Open("sqlite", "./server/utils/mcp-db.db")
+	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}

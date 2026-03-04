@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "mcp-db": {
+      "command": "C:/MyStuff/Go/MCP Server/MCP-DB/server/server.exe",
+      "args": [], 
+      "env": { }
+    }
+  }
+}

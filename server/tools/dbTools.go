@@ -9,7 +9,7 @@ import (
 )
 
 type listTableO struct {
-	Tables []string `json:"tables"`
+	Tables []string `json:"tables" jsonschema:"to fetch table names from the database"`
 }
 
 func ListTable(_ context.Context, _ *mcp.CallToolRequest, input struct{}) (*mcp.CallToolResult, listTableO, error) {
